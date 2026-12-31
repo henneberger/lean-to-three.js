@@ -14,3 +14,4 @@ import Veri3D.Scenes.BarNavigation
 import Veri3D.Contact
 import Veri3D.ContactCompiler
 import Veri3D.Tests
+import Veri3D.Occupancy

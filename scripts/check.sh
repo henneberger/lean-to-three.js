@@ -3,6 +3,7 @@ set -eu
 cd "$(dirname "$0")/.."
 lake build veri3d-compile
 lake env lean scripts/Audit.lean
+lake env lean examples/ServiceButton.lean
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 lake exe veri3d-compile "$out"

@@ -16,7 +16,7 @@ html = re.sub(r'<link rel="stylesheet" [^>]*href="/assets/[^"]+">',
               lambda _: '<style>' + css.read_text() + '</style>', html)
 html = re.sub(r'<a id="download"[^>]*>Download ZIP</a>', '', html)
 files = [root / name for name in (
-    "README.md", "lake-manifest.json", "lean-toolchain", "wrangler.jsonc",
+    "README.md", "examples/ServiceButton.lean", "lake-manifest.json", "lean-toolchain", "wrangler.jsonc",
     "viewer/package.json", "viewer/package-lock.json", "viewer/index.html",
     "viewer/test-box-reference.js", "viewer/test-contact.js", "viewer/test-arms.js", "viewer/test-navigation.js", "viewer/vite.config.js", "viewer/wrangler.jsonc")]
 files.extend(root.glob("*.lean"))
