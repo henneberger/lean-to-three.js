@@ -1,0 +1,32 @@
+# Lean / Lake
+.lake/
+*.olean
+*.ilean
+
+# Viewer dependencies and build output
+node_modules/
+dist/
+.vite/
+*.log
+
+# Wrangler and local credentials
+.wrangler/
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+!.env.example
+!.dev.vars.example
+
+# Python tools
+__pycache__/
+*.py[cod]
+.venv/
+
+# Generated browser captures
+/screenshots/
+
+# macOS and editors
+.DS_Store
+.idea/
+*.swp

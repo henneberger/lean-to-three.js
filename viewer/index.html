@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Veri3D — Formally Verified 3D GUI, Shaders &amp; VRAM Limits (Lean 4 → Three.js)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2322b8ff'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='13' fill='%2307111c'%3EQED%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="canvas-root"></div>
+
+  <!-- Top Bar: Scene Selector + Proof Overlays -->
+  <header id="hud-top" class="hud-panel">
+    <div class="brand">
+      <div class="brand-badge">QED</div>
+      <div>
+        <div class="brand-title">Veri3D</div>
+        <div class="brand-sub">Lean 4.19 → Three.js · Verified 3D GUI, Shaders &amp; VRAM</div>
+      </div>
+    </div>
+    <nav id="scene-tabs" class="tabs"></nav>
+    <div class="top-actions">
+      <button id="btn-overlay" class="action-btn" title="Toggle Lean-verified swept-volume envelopes (V)">
+        <span class="dot"></span> Swept Proofs [V]
+      </button>
+      <button id="btn-zones" class="action-btn" title="Toggle BVH spatial zone envelopes (Z)">
+        BVH Zones [Z]
+      </button>
+      <button id="btn-play" class="action-btn active" title="Play / Pause animations (Space)">
+        ⏸ Pause
+      </button>
+    </div>
+  </header>
+
+  <!-- Left Side: Interactive Shader & GPU Memory Limit Options -->
+  <aside id="hud-options" class="hud-panel">
+    <div class="opt-header">
+      <span class="opt-title">Shader &amp; Memory Options</span>
+      <span id="opt-cert-pill" class="verified-pill">✓ QED PASS</span>
+    </div>
+
+    <div class="opt-section">
+      <div class="opt-label">Verified GLSL Shader Mode</div>
+      <div id="shader-pills" class="pill-grid"></div>
+      <div id="shader-desc" class="opt-sub">—</div>
+    </div>
+
+    <div class="opt-section">
+      <div class="opt-label">Hardware Memory Limit Tier</div>
+      <div id="profile-pills" class="pill-grid cols-2"></div>
+    </div>
+
+    <div class="opt-section">
+      <div class="opt-label">Fine-Grained Render Overrides</div>
+      <div class="override-row">
+        <span>Mesh LOD</span>
+        <div id="lod-pills" class="mini-pills"></div>
+      </div>
+      <div class="override-row">
+        <span>Shadow Map</span>
+        <div id="shadow-pills" class="mini-pills"></div>
+      </div>
+    </div>
+
+    <!-- Formal VRAM Budget Bar -->
+    <div class="vram-box">
+      <div class="vram-head">
+        <span>Proven VRAM Budget</span>
+        <strong id="vram-summary">—</strong>
+      </div>
+      <div class="vram-bar-track">
+        <div id="bar-geom" class="vseg seg-geom" title="Geometry (VB+IB)"></div>
+        <div id="bar-tex"  class="vseg seg-tex"  title="Material & GUI Textures"></div>
+        <div id="bar-shad" class="vseg seg-shad" title="Shadow Maps"></div>
+        <div id="bar-fb"   class="vseg seg-fb"   title="Framebuffer + MSAA"></div>
+      </div>
+      <div class="vram-breakdown" id="vram-breakdown"></div>
+      <div class="vram-live" id="vram-live-check">—</div>
+    </div>
+
+    <!-- Shader Static Resource Proof -->
+    <div class="shader-proof" id="shader-proof-box"></div>
+
+    <!-- Thermal Legend (shown in VRAM Heatmap mode) -->
+    <div id="heatmap-legend" class="heatmap-legend hidden">
+      <div class="opt-label">Per-Mesh GPU Memory Scale</div>
+      <div class="heat-grad"></div>
+      <div class="heat-ticks">
+        <span>≤ 2 KB</span><span>6 KB</span><span>16 KB</span><span>32 KB</span><span>≥ 64 KB</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Side: Lean 4 Formal Proof Certificate -->
+  <aside id="hud-proof" class="hud-panel">
+    <div class="proof-header">
+      <span class="verified-pill">✓ ORIGINAL SCENE VERIFIED</span>
+      <span class="lean-ver">Lean 4.19.0</span>
+    </div>
+    <h2 id="scene-title">—</h2>
+    <p id="scene-subtitle" class="subtitle">—</p>
+    <div class="metrics-grid">
+      <div class="metric">
+        <span class="metric-val" id="m-pairs">0</span>
+        <span class="metric-lbl">Pairwise Collision Proofs</span>
+      </div>
+      <div class="metric">
+        <span class="metric-val" id="m-bodies">0</span>
+        <span class="metric-lbl">Verified Rigid Bodies</span>
+      </div>
+      <div class="metric">
+        <span class="metric-val" id="m-anims">0</span>
+        <span class="metric-lbl">Animated Envelopes</span>
+      </div>
+      <div class="metric">
+        <span class="metric-val" id="m-tris">0</span>
+        <span class="metric-lbl">Proven Triangles</span>
+      </div>
+    </div>
+    <div class="proof-checks">
+      <div class="check-row"><span class="ok">✓</span> Disjoint envelopes in the original scene</div>
+      <div class="check-row"><span class="ok">✓</span> Player contact checker generated from Lean</div>
+      <div class="check-row"><span class="ok">✓</span> Arm bounds under the motion model</div>
+      <div class="check-row"><span class="ok">✓</span> Zero Coplanar Z-Fighting (all 6 faces)</div>
+      <div class="check-row"><span class="ok">✓</span> GPU VRAM &amp; Shader Limits Proven (20×)</div>
+      <div class="check-row"><span class="ok">✓</span> Preset Clearance ≥ 150 mm Verified</div>
+      <div class="check-row"><span class="ok">✓</span> Axioms: <code>[propext, Quot.sound]</code> · 0 sorry</div>
+    </div>
+    <div id="interaction-toast" class="toast">Click any glowing 3D button in the scene!</div>
+  </aside>
+
+  <section id="start-controls" class="hud-panel" aria-label="Play controls">
+    <button id="play-character">Play as character <kbd>C</kbd></button>
+    <button id="walk-free">Walk freely <kbd>F</kbd></button>
+    <div class="guide">
+      <span><kbd>WASD</kbd> Move</span>
+      <span><kbd>Drag</kbd> Look</span>
+      <span><kbd>Shift</kbd> Run</span>
+      <span><kbd>Esc</kbd> Exit</span>
+    </div>
+    <div class="touch-guide">Hold the move buttons · Drag to look</div>
+  </section>
+
+  <section id="pilot" class="hud-panel" aria-label="Character controls">
+    <div class="pad" aria-label="Movement">
+      <span>Move</span>
+      <button data-hold="w" aria-label="Move forward">W</button>
+      <button data-hold="a" aria-label="Move left">A</button>
+      <button data-hold="s" aria-label="Move backward">S</button>
+      <button data-hold="d" aria-label="Move right">D</button>
+      <button data-hold="shift" class="wide">Shift · Run</button>
+    </div>
+    <div class="pad" aria-label="Camera">
+      <span>Look · Drag</span>
+      <button data-hold="arrowup" aria-label="Look up">↑</button>
+      <button data-hold="arrowleft" aria-label="Turn left">←</button>
+      <button data-hold="arrowdown" aria-label="Look down">↓</button>
+      <button data-hold="arrowright" aria-label="Turn right">→</button>
+      <button id="next-actor" class="wide">C · Character</button>
+    </div>
+  </section>
+
+  <!-- Bottom Bar: Verified Camera Presets -->
+  <footer id="hud-cameras" class="hud-panel">
+    <select class="cam-btn" id="view-mode" aria-label="Explore or embody a character">
+      <option value="">Orbit</option>
+      <option value="walk">Walk freely</option>
+    </select>
+    <button class="cam-btn" id="leave-actor">Esc · Exit</button>
+    <button class="cam-btn" id="inspect-toggle" aria-expanded="false">Inspect</button>
+    <span class="cam-label">Presets</span>
+    <div id="camera-buttons" class="cam-buttons"></div>
+    <a id="download" class="cam-btn" href="./Veri3D.zip" download>Download ZIP</a>
+    <span id="view-hint" class="hint">Drag to orbit · [V] Swept Bounds · [Z] BVH · [M] VRAM Heatmap · [H] Hide HUD</span>
+  </footer>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
